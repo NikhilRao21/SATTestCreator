@@ -39,8 +39,10 @@ public class Main {
         PdfFont font = PdfFontFactory.createFont(StandardFonts.TIMES_ROMAN);
 
 
+        System.out.println("true or false- ignore bluebook?");
         boolean ignoreBlueBook = Boolean.parseBoolean(scanner.nextLine());
         while (!exit) {
+            System.out.println("Ready for next set: filter, number, difficulty(true/false), if true, difficulty");
             String read = scanner.nextLine();
             if (read.toLowerCase().contains("test")) {
                 Question.Builder builder = new Question.Builder(extractedQuestions);
