@@ -1,29 +1,27 @@
 package org.example;
 
 import com.itextpdf.io.font.constants.StandardFonts;
-import com.itextpdf.io.image.ImageDataFactory;
 import com.itextpdf.kernel.font.PdfFont;
 import com.itextpdf.kernel.font.PdfFontFactory;
-import com.itextpdf.kernel.pdf.PdfDocument;
-import com.itextpdf.kernel.pdf.PdfWriter;
-import com.itextpdf.layout.Document;
-import com.itextpdf.layout.element.AreaBreak;
-import com.itextpdf.layout.element.Div;
-import com.itextpdf.layout.element.Image;
-import com.itextpdf.layout.element.Paragraph;
-import com.itextpdf.layout.properties.AreaBreakType;
-import com.itextpdf.layout.properties.TextAlignment;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.Scanner;
+import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.time.LocalDate;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static spark.Spark.port;
+import static spark.Spark.post;
+import static spark.Spark.options;
+import static spark.Spark.before;
 
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 public class Main {
     public static void main(String[] args) throws IOException {
-        ArrayList<ArrayList<Question>> questions = new ArrayList();
         ArrayList<Question> extractedQuestions = new ArrayList();
         Scanner scanner = new Scanner(System.in);
         Domain domain;
@@ -35,114 +33,67 @@ public class Main {
 
         boolean exit = false;
 
-        Question.extractQuestions(extractedQuestions,"/Users/nikhilrao/Downloads/questionsreading.txt");
-        PdfFont font = PdfFontFactory.createFont(StandardFonts.TIMES_ROMAN);
+        Question.extractQuestions(extractedQuestions,"/Users/nikhilrao/Downloads/questions.txt");
+
+        File log = new File("/log-" + LocalDate.now()+".txt");
+
+        Logger logger = LogManager.getLogger(Main.class);
+        logger.info("Log Started");
+        AtomicInteger count = new AtomicInteger();
 
 
-        System.out.println("true or false- ignore bluebook?");
-        boolean ignoreBlueBook = Boolean.parseBoolean(scanner.nextLine());
-        while (!exit) {
-            System.out.println("Ready for next set: filter, number, difficulty(true/false), if true, difficulty");
-            String read = scanner.nextLine();
-            if (read.toLowerCase().contains("test")) {
-                Question.Builder builder = new Question.Builder(extractedQuestions);
-                test = Test.parse(scanner.nextLine());
-                builder.withTest(test);
-                num = Integer.parseInt(scanner.nextLine());
-                builder.withSize(num);
-                if (Boolean.parseBoolean(scanner.nextLine())) {
-                    builder.withDifficulty(Difficulty.parse(scanner.nextLine()));
-                }
-                builder.ignoreBlueBook(ignoreBlueBook);
-                questions.add(builder.build());
-            } else if (read.toLowerCase().contains("domain")) {
-                Question.Builder builder = new Question.Builder(extractedQuestions);
-                domain = Domain.parse(scanner.nextLine());
-                builder.withDomain(domain);
-                num = Integer.parseInt(scanner.nextLine());
-                builder.withSize(num);
-                if (Boolean.parseBoolean(scanner.nextLine())) {
-                    builder.withDifficulty(Difficulty.parse(scanner.nextLine()));
-                }
-                builder.ignoreBlueBook(ignoreBlueBook);
-                questions.add(builder.build());
-            } else if (read.toLowerCase().contains("skill")) {
-                Question.Builder builder = new Question.Builder(extractedQuestions);
-                skill = Skill.parse(scanner.nextLine());
-                builder.withSkill(skill);
-                num = Integer.parseInt(scanner.nextLine());
-                builder.withSize(num);
-                if (Boolean.parseBoolean(scanner.nextLine())) {
-                    builder.withDifficulty(Difficulty.parse(scanner.nextLine()));
-                }
-                builder.ignoreBlueBook(ignoreBlueBook);
-                questions.add(builder.build());
-            } else if (read.toLowerCase().contains("exit")) {
-                exit = true;
+
+
+        port(4567); // Server will run on http://localhost:4567
+        logger.info("Server started at port: 4567");
+
+
+        options("/*", (request, response) -> {
+            String accessControlRequestHeaders = request.headers("Access-Control-Request-Headers");
+            if (accessControlRequestHeaders != null) {
+                response.header("Access-Control-Allow-Headers", accessControlRequestHeaders);
             }
-        }
-
-        int count = 1;
-        int section = 1;
-        PdfWriter writer = new PdfWriter("/Users/nikhilrao/Downloads/questions_output.pdf");
-        PdfDocument pdf = new PdfDocument(writer);
-        Document document = new Document(pdf);
-
-        int totalquestions = 0;
-        for (ArrayList<Question> sq : questions) {
-            for (Question q: sq) {
-                totalquestions++;
+            String accessControlRequestMethod = request.headers("Access-Control-Request-Method");
+            if (accessControlRequestMethod != null) {
+                response.header("Access-Control-Allow-Methods", accessControlRequestMethod);
             }
-        }
+            return "OK";
+        });
 
-        document.add(new Paragraph("SAT TEST GENERATOR V1.0").setTextAlignment(TextAlignment.CENTER).setFontSize(30).setBold().setFont(font));
-        document.add(new Paragraph("Look at all questions, and select the most correct answer. "+ "Answers and Rationale are at the end of this pdf." + "This question set has " + questions.size() + " sections. In total, there are " + totalquestions + " questions."));
+        before((request, response) -> {
+            response.header("Access-Control-Allow-Origin", "*");
+            response.header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
+            response.header("Access-Control-Allow-Headers", "Content-Type,Authorization");
+        });
 
-        document.add(new Div());
+        post("/generate-pdf", (request, response) -> {
+            count.getAndIncrement();
+            PdfFont font = PdfFontFactory.createFont(StandardFonts.TIMES_ROMAN);
+            try {
+                ArrayList<ArrayList<Question>> questions = new ArrayList();
+                String body = request.body();
+                logger.info("Revieved message. Body: " + body + ". IP: " + request.ip() + ". Request Number: " + count.get());
+                questions = QuestionRequest.JSONtoRequest(body, extractedQuestions, questions);
+                String outputPath = "/tmp/questions_output.pdf";
+                QuestionRequest.questionGenerate(questions, font, outputPath); // Refactor your PDF code into this method
 
-        for (ArrayList<Question> sectionQuestions : questions) {
-            document.add(new Paragraph("Section " + section++));
-            for (Question q : sectionQuestions) {
-                document.add(new Paragraph("Question: " + count++ + " - " + q.toMetadata()));
-                String base64Image = q.getQImage(); // Implement this in your Question class
-                if (base64Image != null && !base64Image.isEmpty()) {
-                    byte[] imageBytes = Base64.getDecoder().decode(base64Image);
-                    Image img = new Image(ImageDataFactory.create(imageBytes));
-                    document.add(img);
-                }
+                byte[] pdfBytes = Files.readAllBytes(Paths.get(outputPath));
+                response.header("Content-Type", "application/pdf");
+                response.header("Content-Disposition", "inline; filename=\"generated.pdf\"");
+                response.raw().getOutputStream().write(pdfBytes);
+                response.raw().getOutputStream().flush();
+                logger.info("Request " + count.get() + " completed successfully!");
+                return response.raw();
+            } catch (Exception e) {
+                e.printStackTrace();
+                response.status(500);
+                logger.info("Request " + count.get() + " failed with error: " + e.toString());
+                return e.getMessage();
             }
-        }
-
-        count  = 1;
-        section = 1;
-        document.add(new AreaBreak(AreaBreakType.NEXT_PAGE));
-        document.add(new Paragraph("ANSWERS"));
-        for (ArrayList<Question> sectionQuestions : questions) {
-            document.add(new Paragraph("Section " + section++));
-            for (Question q : sectionQuestions) {
-                document.add(new Paragraph("Question: " + count++ + " - " + q.getAnswer()));
-            }
-        }
+        });
 
 
-        count  = 1;
-        section = 1;
-        document.add(new AreaBreak(AreaBreakType.NEXT_PAGE));
-        document.add(new Paragraph("EXPLANATION"));
-        for (ArrayList<Question> sectionQuestions : questions) {
-            document.add(new Paragraph("Section " + section++));
-            for (Question q : sectionQuestions) {
-                document.add(new Paragraph("Question: " + count++));
-                String base64Image = q.AImage; // Implement this in your Question class
-                if (base64Image != null && !base64Image.isEmpty()) {
-                    byte[] imageBytes = Base64.getDecoder().decode(base64Image);
-                    Image img = new Image(ImageDataFactory.create(imageBytes));
-                    document.add(img);
-                }
-            }
-        }
 
-        document.close();
 
 
 

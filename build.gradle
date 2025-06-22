@@ -1,6 +1,21 @@
+buildscript {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies {
+        //This is necessary to use the gradle shadow plugin
+        classpath("com.gradleup.shadow:shadow-gradle-plugin:8.3.6")
+    }
+}
+
+
 plugins {
     id 'java'
+    id 'application'
 }
+
+
 
 group = 'org.example'
 version = '1.0-SNAPSHOT'
@@ -13,8 +28,32 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:5.10.0')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     implementation 'com.itextpdf:itext7-core:7.2.5'
+    implementation 'com.sparkjava:spark-core:2.9.4'
+    implementation 'com.google.code.gson:gson:2.13.1'
+    implementation 'org.apache.logging.log4j:log4j-core:2.16.0'
+    implementation 'org.apache.logging.log4j:log4j-slf4j-impl:2.16.0'
 }
 
 test {
     useJUnitPlatform()
+}
+
+apply plugin: 'java'
+apply plugin: 'com.gradleup.shadow'
+
+jar {
+    manifest {
+        attributes 'Main-Class': 'com.example.Main'
+    }
+}
+
+
+application {
+    mainClass = 'org.example.Main'
+    // Optionally, you can add default JVM arguments to the start scripts like this:
+}
+
+tasks.named('runShadow', JavaExec) {
+    args "/Users/nikhilrao/Downloads/questionsreading.txt"
+    args "/Users/nikhilrao/Downloads/questions_output.pdf"
 }

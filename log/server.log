@@ -1,0 +1,4 @@
+2025-06-21 20:58:10.815 [main] INFO  org.example.Main - Log Started
+2025-06-21 20:58:10.824 [main] INFO  org.example.Main - Server started at port: 4567
+2025-06-21 20:58:37.918 [qtp1980777201-38] INFO  org.example.Main - Revieved message. Body: [{"test":"Math","domain":"No Filter","skill":"No Filter","difficulty":"No Filter","amount":44,"bluebookUse":"false"},{"test":"Reading and Writing","domain":"No Filter","skill":"No Filter","difficulty":"No Filter","amount":54,"bluebookUse":"false"}]. IP: [0:0:0:0:0:0:0:1]. Request Number: 1
+2025-06-21 20:58:38.520 [qtp1980777201-38] INFO  org.example.Main - Request 1 completed successfully!

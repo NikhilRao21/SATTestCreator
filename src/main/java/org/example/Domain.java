@@ -13,6 +13,6 @@ public enum Domain {
     GEOMETRY_AND_TRIGONOMETRY;
 
     public static Domain parse(String str) {
-        return Domain.valueOf(str.toUpperCase().replace(" ", "_").replace(",", ""));
+        return Domain.valueOf(str.toUpperCase().replace(" ", "_").replace(",", "").replace("-","_"));
     }
 }

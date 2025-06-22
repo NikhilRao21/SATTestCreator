@@ -201,7 +201,7 @@ public class Question {
         private Domain domain;
         private Skill skill;
         private Difficulty difficulty;
-        private int size = 0;
+        private int size = -1;
         private boolean ignoreBlueBook;
         private boolean toQuestionSet = false;
 
@@ -242,7 +242,7 @@ public class Question {
 
         public ArrayList<Question> build() {
             ArrayList<Question> filtered = Question.filterAll(questions, test, domain, skill, difficulty, ignoreBlueBook);
-            if (size != 0) filtered = Question.shuffleAndGet(filtered, size);
+            if (size != -1) filtered = Question.shuffleAndGet(filtered, size);
             return filtered;
         }
     }
